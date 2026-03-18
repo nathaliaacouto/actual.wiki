@@ -21,4 +21,4 @@ As programming languages, Actual uses TypeScript and JavaScript, other technolog
 Maintenance/evolution phase.
 
 ## Are there many issues to fix?
-Today, there are 184 open issues to fix in Actual.
+Today, March 18, 2026, there are 184 open issues to fix in Actual.
