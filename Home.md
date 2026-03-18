@@ -33,4 +33,4 @@ We picked Actual for three main reasons:
 
 - Right now, the project is going through a massive cleanup. In February 2025, they moved the whole server code into the main project folder. This is a great example of software evolution because they are doing it to make the app easier to maintain, fix bugs faster, and stop the headache of managing two different codebases.
 
-- Even though we know the languages, the way the app works is pretty wild. It runs a full database right inside your browser. Figuring out how they keep everything stable while moving all that code around is a perfect way for us to practice software comprehension.
+- Even though we know the languages, the way the app works is pretty wild. It runs a full database right inside the browser. Figuring out how they keep everything stable while moving all that code around is a perfect way for us to practice software comprehension.
