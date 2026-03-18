@@ -1,1 +1,1 @@
-[Project Description](https://github.com/nathaliaacouto/actual/wiki#project-description)
+[Project Description](https://github.com/nathaliaacouto/actual/wiki/project-description)
