@@ -22,3 +22,7 @@ Maintenance/evolution phase.
 
 ## Are there many issues to fix?
 Today, March 18, 2026, there are 184 open issues to fix in Actual.
+
+---
+
+### Context for choosing this project 
