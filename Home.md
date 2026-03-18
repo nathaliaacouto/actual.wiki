@@ -14,24 +14,6 @@ The project is continuously growing, with over 25k stars on Github, weekly updat
 ## What is it suitable for?
 Actual Budget is a privacy-focused, "local-first" personal finance manager. It is designed for users who want full ownership of their data through self-hosting rather than relying on a cloud subscription.
 
-Envelope Budgeting: Managing money by giving every dollar a specific job.
-
-Offline Use: The app works without an internet connection and syncs data when back online.
-
-Customization: It provides a Node.js API that allows developers to build their own bank importers and financial reports.
-
-Envelope Budgeting: Managing money by giving every dollar a specific job.
-
-Offline Use: The app works without an internet connection and syncs data when back online.
-
-Customization: It provides a Node.js API that allows developers to build their own bank importers and financial reports.
-
-Envelope Budgeting: Managing money by giving every dollar a specific job.
-
-Offline Use: The app works without an internet connection and syncs data when back online.
-
-Customization: It provides a Node.js API that allows developers to build their own bank importers and financial reports.
-
 ## What are the technologies involved?
 As programming languages, Actual uses TypeScript and JavaScript, other technologies are Docker and yarn.
 
