@@ -1,6 +1,16 @@
 # Issue description 
 Original issue: [#7113](https://github.com/actualbudget/actual/issues/7113)
-The issue was relating a bug in the _ page. In the problem, the ...
+
+The issue was relating a bug in the _ page. In the problem, when the user right-clicked multiple times on the transaction, various context menus would show up and stay on the screen.
+
+## Visually
+Since the problem was in the front-end, here are videos showing what changed visually
+
+### Before
+
+
+### After 
+
 
 # Requirements
 ...
