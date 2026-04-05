@@ -2,7 +2,7 @@
 
 When a user types special characters such as ? or % into the transaction quick search bar, all transactions are returned instead of only those containing the literal character. The reporter notes this while searching for transactions that had a question mark in the notes field - the entire transaction list appeared instead of only matching entries.
 
-The same problem affects any character that happens to be a wildcard in the internal query engine: **?** (matches any single character), **%** (Matches any sequence of characters), and **\** (backslash, used as an escape prefix).
+The same problem affects any character that happens to be a wildcard in the internal query engine: **?** (matches any single character), **%** (Matches any sequence of characters), and **\\** (backslash, used as an escape prefix).
 
 ## Issue Metadata
 
@@ -125,7 +125,7 @@ This file contains the transactionsSearch function, which builds the database qu
 
 **Key decisions in this change:**
 
-- **\\**, **%**, and **?** are included in the escape regex
+- **\\\**, **%**, and **?** are included in the escape regex
 - _ is intentionally excluded - UNICODE_LIKE does not treat _ as wildcards, unlike standard SQL LIKE
 - The original search variable is kept for date and amount parsing, which use exact comparisons and need the raw value
 
