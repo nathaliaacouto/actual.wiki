@@ -125,7 +125,7 @@ This file contains the transactionsSearch function, which builds the database qu
 
 **Key decisions in this change:**
 
-- **\\\**, **%**, and **?** are included in the escape regex
+- **\\**, **%**, and **?** are included in the escape regex
 - _ is intentionally excluded - UNICODE_LIKE does not treat _ as wildcards, unlike standard SQL LIKE
 - The original search variable is kept for date and amount parsing, which use exact comparisons and need the raw value
 
