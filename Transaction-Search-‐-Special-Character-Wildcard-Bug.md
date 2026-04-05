@@ -125,7 +125,7 @@ This file contains the transactionsSearch function, which builds the database qu
 
 **Key decisions in this change:**
 
-- **\\**, **%**, and **?** are included in the escape regex
+- <td>\\, %, and ? are included in the escape regex
 - _ is intentionally excluded - UNICODE_LIKE does not treat _ as wildcards, unlike standard SQL LIKE
 - The original search variable is kept for date and amount parsing, which use exact comparisons and need the raw value
 
@@ -164,10 +164,11 @@ case '$like': {
 
 # Submitting the Fix
 
-## Pull Request
+The PR went through several rounds of automated and human review:
 
-## Code Review Process
-
-## Testing Steps
+- CodeRabbit (AI bot) flagged that the backslash was not being escaped in index.ts, which would cause searches containing a backslash to mesbehave. This was fixed by including \\ in the escape regex
+- CodeRabbit also flagged that _ should not be treated as an escaped wildcard in unicodeLike.ts, since UNICODE_LIKE does not treat it as a wildcard. The condition was updated to only handle \\%, \\?, and \\\\
+- matt-fid (core contributor) request the addition of unit tests for the new escape behaviour. Three tests were added covering this
+After all feedback was addressed, CodeRabbit approved the PR and it was marked ready for review
 
 
