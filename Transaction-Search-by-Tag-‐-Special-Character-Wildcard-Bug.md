@@ -88,7 +88,7 @@ Additionally, duplicate tag extraction was corrected by using a `Set` (`seenTags
 
 ### UML Sequence Diagram
 
-<img width = 600 alt="fix_diagram" src="https://github.com/user-attachments/assets/bb678cab-085b-47e8-95d4-bda9dced3cf4" />
+<img width="600" alt="fix_diagram" src="https://github.com/user-attachments/assets/4f1108fd-e354-4c6a-bc2a-d48b11f745ba" />
 
 ### Why this is sufficient
 
