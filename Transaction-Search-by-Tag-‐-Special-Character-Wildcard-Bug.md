@@ -1,8 +1,8 @@
 # Issue Description & Requirements
 
-When a user types special characters such as ? or % into the transaction quick search bar, all transactions are returned instead of only those containing the literal character. The reporter notes this while searching for transactions that had a question mark in the notes field - the entire transaction list appeared instead of only matching entries.
+A user may create tags and assign them to transanctions, in order to categorize them. Then the user may use those tags to filter transactions. However, the reporter noted that when one such tag contains the character "$", the query `note has <tag>` returns nothing, while the query `note contains <tag>` works as expected.
 
-The same problem affects any character that happens to be a wildcard in the internal query engine: **?** (matches any single character), **%** (Matches any sequence of characters), and **\\** (backslash, used as an escape prefix).
+The issue requirement is to fix the query, i.e., to make it so that the query `note has <tag>` returns the transactions with that tag, even if the tag contains the character "$".
 
 ## Issue Metadata
 
@@ -13,27 +13,27 @@ The same problem affects any character that happens to be a wildcard in the inte
   </tr>
   <tr>
     <td><b>Title</b></td>
-    <td>Transaction view - quick search with "?" finds everything</td>
+    <td>Filtering Notes by Tags with Dollar Signs ($) Shows No Results</td>
   </tr>
   <tr>
     <td><b>Reporter</b></td>
-    <td>Kyrodan</td>
+    <td>cculbertson81</td>
   </tr>
   <tr>
     <td><b>Date opened</b></td>
-    <td>October 2, 2025</td>
+    <td>September 4, 2025</td>
   </tr>
   <tr>
     <td><b>Labels</b></td>
-    <td>bug, good first issue, help wanted, transactions, user interface</td>
+    <td>bug, good first issue, help wanted, transactions</td>
   </tr>
   <tr>
     <td><b>Platform</b></td>
-    <td>Docker / Firefox / Windows 11</td>
+    <td>Docker / Chrome / Windows 11</td>
   </tr>
   <tr>
     <td><b>Pull Request</b></td>
-    <td><a href="https://github.com/actualbudget/actual/pull/7270">#7270 - Fix/5840 escape search wildcards</td>
+    <td><a href="https://github.com/actualbudget/actual/pull/7324">#7324 - Fixes query for tag starting in $</td>
   </tr>
   <tr>
     <td><b>PR Status</b></td>
@@ -43,42 +43,34 @@ The same problem affects any character that happens to be a wildcard in the inte
 
 ## User Story
 
-As a user of Actual Budget, I want to be able to type special characters such as ?, %, or \ into the transaction quick search bar so that only transactions containing those literal characters in their payee name, notes, category, or account fields are returned - not all transactions.
+As a user of Actual Budget, I want to be able to query transactions by tag even though the tag contains the character $ so that the transactions with that tag are returned.
 
 ## Expected vs Actual Behaviour
 
 <table>
   <tr>
     <td><b>Search term entered</b></td>
-    <td>?</td>
+    <td>note has tag_containing_$</td>
   </tr>
   <tr>
     <td><b>Expected outcome</b></td>
-    <td>Only transactions whose payee, notes, category or account contains a literal ? character are shown</td>
+    <td>Only transactions whose notes has the tag tag_containing_$ are shown</td>
   </tr>
   <tr>
     <td><b>Actual outcome (before fix)</b></td>
-    <td>All transactions are shown regardless of their content</td>
+    <td>No transactions are shown</td>
   </tr>
   <tr>
     <td><b>Root cause</b></td>
-    <td>The ? and % characters were passed unescaped into $like SQL patterns, where they act as wildcards in the UNICODE_LIKE custom function</td>
+    <td>The query builder unescaped the character $ before using a regex expression in order to so the search. In regex, the bare character $ is an end-of-string marker, not a literal dollar sign. That way, the generated REGEXP never matched notes containing the tag_containing_$.</td>
 </table>
 
-## Affected Wildcard Characters 
+## Affected Character 
 
 <table>
   <tr>
-    <td><b>?</b></td>
-    <td>Matches any single character in UNICODE_LIKE regex</td>
-  </tr>
-  <tr>
-    <td><b>%</b></td>
-    <td>Matches any sequence of characters (zero or more)</td>
-  </tr>
-  <tr>
-    <td><b>\</b></td>
-    <td>Backslash - used as the escape prefix itself, so must also be escaped</td>
+    <td><b>$</b></td>
+    <td>Ended the regex expression resulting in zero matches for the search</td>
   </tr>
 </table>
 
