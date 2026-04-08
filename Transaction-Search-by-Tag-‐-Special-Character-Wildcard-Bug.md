@@ -37,7 +37,7 @@ The issue requirement is to fix the query, i.e., to make it so that the query `n
   </tr>
   <tr>
     <td><b>PR Status</b></td>
-    <td>Open - awaiting final review from matt-fidd</td>
+    <td>Merged</td>
   </tr>
 </table>
 
@@ -160,3 +160,5 @@ The PR went through several rounds of automated and human review:
 
 - CodeRabbit (AI bot) flagged that the solution was not obvious and requested the addition of comments in the code explaining what was done and why 
 - CodeRabbit also flagged that some code organization improvements, like putting a long block of code between brackets `{}`
+- CodeRabbit approved the PR
+- Collaborator matt-fidd approved and merged the PR
