@@ -158,7 +158,5 @@ case '$like': {
 
 The PR went through several rounds of automated and human review:
 
-- CodeRabbit (AI bot) flagged that the backslash was not being escaped in index.ts, which would cause searches containing a backslash to misbehave. This was fixed by including \\ in the escape regex
-- CodeRabbit also flagged that _ should not be treated as an escaped wildcard in unicodeLike.ts, since UNICODE_LIKE does not treat it as a wildcard. The condition was updated to only handle \\%, \\?, and \\\\
-- matt-fid (core contributor) request the addition of unit tests for the new escape behaviour. Three tests were added covering this
-After all feedback was addressed, CodeRabbit approved the PR and it was marked ready for review
+- CodeRabbit (AI bot) flagged that the solution was not obvious and requested the addition of comments in the code explaining what was done and why 
+- CodeRabbit also flagged that some code organization improvements, like putting a long block of code between brackets `{}`
