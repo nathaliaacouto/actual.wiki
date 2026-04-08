@@ -1,8 +1,8 @@
 # Issue Description & Requirements
 
-A user may create tags and assign them to transactions, in order to categorize them. Then the user may use those tags to filter transactions. However, the reporter noted that when one such tag contains the character "$", the query `note has <tag>` returns nothing, while the query `note contains <tag>` works as expected.
+A user may create tags and assign them to transactions, in order to categorize them. Then the user may use those tags to filter transactions. However, the reporter noted that when one such tag contains the character "$", the query `notes has <tag>` returns nothing, while the query `notes contains <tag>` works as expected.
 
-The issue requirement is to fix the query, i.e., to make it so that the query `note has <tag>` returns the transactions with that tag, even if the tag contains the character "$".
+The issue requirement is to fix the query, i.e., to make it so that the query `notes has <tag>` returns the transactions with that tag, even if the tag contains the character "$".
 
 ## Issue Metadata
 
@@ -50,7 +50,7 @@ As a user of Actual Budget, I want to be able to query transactions by tag even 
 <table>
   <tr>
     <td><b>Search term entered</b></td>
-    <td>note has tag_containing_$</td>
+    <td>notes has tag_containing_$</td>
   </tr>
   <tr>
     <td><b>Expected outcome</b></td>
