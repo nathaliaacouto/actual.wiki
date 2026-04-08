@@ -62,7 +62,7 @@ As a user of Actual Budget, I want to be able to query transactions by tag even 
   </tr>
   <tr>
     <td><b>Root cause</b></td>
-    <td>The query builder unescaped the character $ before using a regex expression in order to so the search. In regex, the bare character $ is an end-of-string marker, not a literal dollar sign. That way, the generated REGEXP never matched notes containing the tag_containing_$.</td>
+    <td>The query builder unescaped the character $ before using a regex expression in order to do the search. In regex, the bare character $ is an end-of-string marker, not a literal dollar sign. That way, the generated regex never matched notes containing the tag_containing_$.</td>
 </table>
 
 ## Affected Character 
