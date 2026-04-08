@@ -1,6 +1,6 @@
 # Issue Description & Requirements
 
-A user may create tags and assign them to transanctions, in order to categorize them. Then the user may use those tags to filter transactions. However, the reporter noted that when one such tag contains the character "$", the query `note has <tag>` returns nothing, while the query `note contains <tag>` works as expected.
+A user may create tags and assign them to transactions, in order to categorize them. Then the user may use those tags to filter transactions. However, the reporter noted that when one such tag contains the character "$", the query `note has <tag>` returns nothing, while the query `note contains <tag>` works as expected.
 
 The issue requirement is to fix the query, i.e., to make it so that the query `note has <tag>` returns the transactions with that tag, even if the tag contains the character "$".
 
@@ -78,15 +78,13 @@ As a user of Actual Budget, I want to be able to query transactions by tag even 
 
 # Design of the Fix
 
-The bug exists at two separate layers of the code base, and both needed to be fixed together. Neither change alone was sufficient.
+The fix is focused in the transaction rule compiler path for `hasTags`.
 
-### Layer 1 - transactionsSearch (index.ts)
+### Layer 1 - hasTags regex construction (transaction-rules.ts)
 
-The user's raw search string was being interpolated directly into $like query patterns. The fix escapes the backslash, %, and ? characters by prefixing them with a backslash before the string is used in any $like condition. The character **_** was intentionally excluded because it is not a wildcard in UNICODE_LIKE (unlike standard SQL LIKE), so it requires no escaping.
+The `hasTags` branch now keeps the existing regex approach but replaces escaped dollar sequences (`\$`) with `[$]` before building the final pattern. This avoids AQL literal unescaping from turning the pattern into an end-of-string anchor match.
 
-### Layer 2 - unicodeLike (unicodeLike.ts)
-
-The UNICODE_LIKE custom SQLite function converts a LIKE-style pattern into a JavaScript regular expression. The original code processed the pattern in a single pass, unconditionally turning every % into.* and every ? into . wihout no mechanism to treat them as literals. The fix replaces this with a character-by-character parser that recognises backslash-escaped sequences: \% becomes a literal %, \? becomes a literal ? and \\ becomes a literal backslash. The original code event contained a comment acknowledging this limitation: "Maybe improve the query compiler to correctly process these characters?"
+Additionally, duplicate tag extraction was corrected by using a `Set` (`seenTags`) rather than checking a non-existent `.tag` property on strings.
 
 ### UML Sequence Diagram
 
@@ -94,14 +92,12 @@ The UNICODE_LIKE custom SQLite function converts a LIKE-style pattern into a Jav
 
 ### Why both files were required
 
+### Why this is sufficient
+
 <table>
   <tr>
-    <td><b>index.ts</b></td>
-    <td>Without this change, raw ? and % reach the query engine and are treated as wildcards regardless of what unicodeLike does. This layer signals the intent: these characters should be literals</td>
-  </tr>
-  <tr>
-    <td><b>unicodeLike.ts</b></td>
-    <td>Whithout this change, the \? escape sequence produced by the index.ts is still mishandled - the backslash is treated as a regular character and ? is still converted to a regex wildcard. This layers honours the escape signal</td>
+    <td><b>transaction-rules.ts</b></td>
+    <td>Ensures literal <code>$</code> survives the query compiler path and reaches REGEXP with correct semantics</td>
   </tr>
 </table>
 
@@ -109,48 +105,29 @@ The UNICODE_LIKE custom SQLite function converts a LIKE-style pattern into a Jav
 
 # Source Code Files
 
-## 1. packages/desktop-client/src/queries/index.ts
+## 1. packages/loot-core/src/server/transactions/transaction-rules.ts
 
-This file contains the transactionsSearch function, which builds the database query used by the transaction quick search feature. It constructs $like filter conditions for payee name, transfer account name, notes, category, and account. This is where the user search string was interpolated directly into pattern strings without escaping.
-
-<img width=1200 alt="image" src="https://github.com/user-attachments/assets/03ac7357-e985-43cb-863f-abfcdb5b487a" />
+This file converts user-facing conditions into AQL filters. The `hasTags` case builds regex patterns for each parsed tag and composes them with `$`.
 
 **Key decisions in this change:**
 
-- <td>\\, %, and ? are included in the escape regex
-- _ is intentionally excluded - UNICODE_LIKE does not treat _ as wildcards, unlike standard SQL LIKE
-- The original search variable is kept for date and amount parsing, which use exact comparisons and need the raw value
+- Keep the same matching structure (`(?<!#)...([\s#]|$)`) to preserve behavior
+- Replace `\$` with `[$]` in escaped tags to preserve literal dollar matching
+- Deduplicate extracted tags using `Set` to avoid repeated conditions
 
+<img width="1000" alt="transaction-rules.ts" src="https://github.com/user-attachments/assets/9cee7672-708a-4ff9-bf4e-12fb91e6d2c2" />
 
-## 2. packages/loot-core/src/platform/server/sqlite/unicodeLike.ts
+## 2. packages/loot-core/src/server/transactions/transaction-rules.test.ts
 
-This file implements the UNICODE_LIKE custom SQLite function. It converts a LIKE-style pattern into a JavaScript RegExp using an LRU cache for performance. The original implementation used a single-pass string replacement that has no escape mechanism, and even contained a comment acknowledging the issue.
+This file contains transaction rule query tests. A new test verifies that filtering by `hasTags` with `#$Bug_Test` returns the correct transaction.
 
-<img width=1200 alt="image" src="https://github.com/user-attachments/assets/c629eb19-2be2-45fa-ba64-1d6fb0941da5" />
-<img width=1200 alt="image" src="https://github.com/user-attachments/assets/d976f722-40a7-460f-861b-3b3ad0fff0be" />
+<img width="1000" alt="transaction-rules.test.ts" src="https://github.com/user-attachments/assets/fb2a3eca-e841-49e2-b648-3c5285d1d0c8" />
 
-## 3. packages/loot-core/src/platform/server/sqlite/unicodeLike.test.ts (new tests)
-
-Unit tests were added to verify the new escape behaviour, as requested by the project maintainer (matt-fidd) during the code review. Three new tests were added to the existing test suite:
-
-<img width=1200 alt="image" src="https://github.com/user-attachments/assets/90bf6279-29f3-4233-8282-a193577f58fd" />
-
-## 4. upcoming-release-notes/7270.md (new file)
+## 3. upcoming-release-notes/7324.md (new file)
 
 A release notes file was added following the project contribution guidelines, generated using `yarn generate:release-notes`
 
-<img width=1200 alt="image" src="https://github.com/user-attachments/assets/99c5457a-c86b-4c09-b0d5-53c966145f20" />
-
-## Reference - compiler.ts (no changes needed)
-
-The compiler.ts file in packages\loot-core\src\server\aql\compiler.ts compiles $like operators from the query language into UNICODE_LIKE calls. No changes were required here - it correctly passes the pattern through. It is documented only to illustrate the full call chain:
-
-```
-case '$like': {
-      const [left, right] = valArray(state, [lhs, rhs], ['string', 'string']);
-      return `UNICODE_LIKE(${getNormalisedString(right)}, NORMALISE(${left}))`;
-    }
-```
+<img width="1200" alt="7324.md" src="https://github.com/user-attachments/assets/6b6f340d-4acd-4db6-8b85-ea87f7cbd0ba" />
 
 ---
 
