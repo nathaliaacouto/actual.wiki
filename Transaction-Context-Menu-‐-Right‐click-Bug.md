@@ -1,5 +1,5 @@
 # Issue description & Requirements
-The issue was relating a bug in the transactions page. In the problem, when the user right-clicked multiple times on the transaction, various context menus would show up and stay on the screen.
+The issue addressed a UI bug on the transactions page. Specifically, when a user right-clicked a transaction row (particularly while a cell was in edit mode), the context menu would fail to close when losing focus. This behavior allowed multiple "ghost" context menus to remain open and overlap on the screen simultaneously.
 
 ## Issue Metadata
 
@@ -35,6 +35,7 @@ The issue was relating a bug in the transactions page. In the problem, when the 
 </table>
 
 ## User Story
+As an Actual Budget user, I want the transaction context menu to close automatically when I click elsewhere or open a new menu, so that my workspace remains clean and free of overlapping UI elements.
 
 ## Expected vs Actual Behaviour
 <table>
@@ -58,6 +59,7 @@ The issue was relating a bug in the transactions page. In the problem, when the 
 ---
 
 # Design of the Fix
+The root cause of the bug was located in the `TransactionsTable` component. The `Popover` component wrapping the context menu was originally configured with the `isNonModal={true}` property and this prevented the component from capturing external click events properly. The fix involved changing this property to behave as a standard modal and ensuring the component's internal state explicitly handles the closure event.
 
 ### UML Sequence Diagram
 <img width = 600 alt="fix_diagram" src="https://github.com/user-attachments/assets/a7657a81-c520-4779-bbfe-d197ca787ab0" />
@@ -67,11 +69,13 @@ The issue was relating a bug in the transactions page. In the problem, when the 
 Since the problem was in the front-end, here are videos displaying what changed visually
 
 ### Before
-When the user right-clicked in edit mode and the modal showed up, it would not go away, even when the user right-clicked again on other places of the application. If the user edited another line and right-clicked again, another context menu would show up that would not go away.
+When a user right-clicked a transaction in edit mode, the context menu would open but fail to dismiss when clicking outside. Subsequent right-clicks on other rows would spawn additional context menus, leading to multiple menus persisting and cluttering the screen.
 
 https://github.com/user-attachments/assets/d154dd38-fbb6-44fb-95ab-49ee0097960f
 
 ### After 
+The context menu now strictly intercepts external clicks. Clicking anywhere outside the active menu, or attempting to open a new context menu, instantly updates the state and dismisses the current menu. This guarantees that only one context menu is ever active at a time.
+
 https://github.com/user-attachments/assets/caf24762-76e0-4aed-aeaf-137ceb639ed0
 
 ---
@@ -79,7 +83,7 @@ https://github.com/user-attachments/assets/caf24762-76e0-4aed-aeaf-137ceb639ed0
 # Source Code Files
 ## 1. packages/desktop-client/src/components/transactions/TransactionsTable.tsx
 
-This file contains the code for the transactions table frontend, this is where the context menus where not being closed. A simple change to a modal and the organization of a set was enough to fix this error.
+This file contains the frontend view and logic for the transactions table. The fix was implemented here by modifying the `<Popover>` component's properties: removing the `isNonModal` override and explicitly updating the menuOpen state hook inside the `onOpenChange` callback. This ensures the menu reliably closes when the UI signals a dismiss action.
 
 <img width="1099" height="384" alt="Captura de Tela 2026-03-25 às 12 27 21" src="https://github.com/user-attachments/assets/af388c20-1d4b-4a60-be1c-428393cc36b8" />
 
