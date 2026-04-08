@@ -90,8 +90,6 @@ Additionally, duplicate tag extraction was corrected by using a `Set` (`seenTags
 
 <img width = 600 alt="fix_diagram" src="https://github.com/user-attachments/assets/bb678cab-085b-47e8-95d4-bda9dced3cf4" />
 
-### Why both files were required
-
 ### Why this is sufficient
 
 <table>
