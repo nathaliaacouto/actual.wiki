@@ -9,7 +9,7 @@ The same problem affects any character that happens to be a wildcard in the inte
 <table>
   <tr>
     <td><b>Issue</b></td>
-    <td><a href="https://github.com/actualbudget/actual/issues/5840">#5840</a></td>
+    <td><a href="https://github.com/actualbudget/actual/issues/5680">#5680</a></td>
   </tr>
   <tr>
     <td><b>Title</b></td>
