@@ -37,7 +37,7 @@ The same problem affects any character that happens to be a wildcard in the inte
   </tr>
   <tr>
     <td><b>PR Status</b></td>
-    <td>Open - awaiting final review from matt-fidd</td>
+    <td>Closed - Merged</td>
   </tr>
 </table>
 
