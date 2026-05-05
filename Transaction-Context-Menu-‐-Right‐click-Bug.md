@@ -99,6 +99,9 @@ A release notes file was added following the project contribution guidelines, ge
 
 [7264.patch.txt](https://github.com/user-attachments/files/27417853/7264.patch.txt)
 
+<details>
+<summary><b>Full Patch File</b></summary>
+
 ```diff
 From 5891e5f7f1a2f69a4dd4e4bc9f789ab78017cbd9 Mon Sep 17 00:00:00 2001
 From: nathaliaacouto <nvc@cesar.school>
@@ -167,8 +170,9 @@ index 00000000000..18b77c42c65
 +---
 +
 +This PR fixes a bug where the transaction context menu (right-click) would remain stuck on the screen if opened while a transaction cell was in edit mode.
-
 ```
+
+</details>
 
 ---
 # Submitting the Fix
