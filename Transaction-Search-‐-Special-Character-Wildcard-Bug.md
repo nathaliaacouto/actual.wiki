@@ -166,6 +166,8 @@ case '$like': {
 
 [7270.patch.txt](https://github.com/user-attachments/files/27417756/7270.patch.txt)
 
+<details>
+<summary><b> Full Patch File</b></summary>
 
 ```diff
 From e4c9757f83808a3bc8305224f52ff6b03af8e5e5 Mon Sep 17 00:00:00 2001
@@ -727,6 +729,8 @@ index bc20132beb2..1e7051d96bc 100644
    }
 
 ```
+
+</details>
 
 ---
 
