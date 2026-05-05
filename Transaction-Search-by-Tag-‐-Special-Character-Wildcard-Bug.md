@@ -129,6 +129,172 @@ A release notes file was added following the project contribution guidelines, ge
 
 ---
 
+# Fix Source Code (Patch File)
+
+[7324.patch.txt](https://github.com/user-attachments/files/27417951/7324.patch.txt)
+
+<details>
+<summary><b>Full Patch File</b></summary>
+
+```diff
+From 7143b0c11027ed18c322d574cb4a99add0659a5a Mon Sep 17 00:00:00 2001
+From: gust0717 <oliveiramartinsgustavo@gmail.com>
+Date: Sun, 29 Mar 2026 22:01:47 +0100
+Subject: [PATCH 1/3] Fixes query for tag starting in $
+
+---
+ .../transactions/transaction-rules.test.ts    | 30 +++++++++++++++++++
+ .../server/transactions/transaction-rules.ts  | 13 ++++----
+ upcoming-release-notes/7324.md                |  6 ++++
+ 3 files changed, 44 insertions(+), 5 deletions(-)
+ create mode 100644 upcoming-release-notes/7324.md
+
+diff --git a/packages/loot-core/src/server/transactions/transaction-rules.test.ts b/packages/loot-core/src/server/transactions/transaction-rules.test.ts
+index 949f16d8eb4..099c501853a 100644
+--- a/packages/loot-core/src/server/transactions/transaction-rules.test.ts
++++ b/packages/loot-core/src/server/transactions/transaction-rules.test.ts
+@@ -510,6 +510,36 @@ describe('Transaction rules', () => {
+     // todo: isapprox
+   });
+ 
++  test('transactions can be queried by hasTags when tag starts with dollar', async () => {
++    await loadRules();
++    const account = await db.insertAccount({ name: 'bank' });
++    const payeeId = await db.insertPayee({ name: 'payee' });
++
++    await db.insertTransaction({
++      id: '1',
++      date: '2020-10-01',
++      account,
++      payee: payeeId,
++      notes: 'Follow up #$Bug_Test issue',
++      amount: 123,
++    });
++
++    await db.insertTransaction({
++      id: '2',
++      date: '2020-10-01',
++      account,
++      payee: payeeId,
++      notes: 'Follow up #Tag_1 issue',
++      amount: 123,
++    });
++
++    const transactions = await getMatchingTransactions([
++      { field: 'notes', op: 'hasTags', value: '#$Bug_Test' },
++    ]);
++
++    expect(transactions.map(t => t.id)).toEqual(['1']);
++  });
++
+   test('and sub expression builds $and condition', async () => {
+     const conds = [{ field: 'category', op: 'is', value: null }];
+     const { filters } = conditionsToAQL(conds);
+diff --git a/packages/loot-core/src/server/transactions/transaction-rules.ts b/packages/loot-core/src/server/transactions/transaction-rules.ts
+index 68c860fc2f1..c0913cca9d1 100644
+--- a/packages/loot-core/src/server/transactions/transaction-rules.ts
++++ b/packages/loot-core/src/server/transactions/transaction-rules.ts
+@@ -601,18 +601,21 @@ export function conditionsToAQL(
+ 
+       case 'hasTags':
+         const tagValues = [];
++        const seenTags = new Set();
+         for (const [_, tag] of value.matchAll(/(?<!#)(#[^#\s]+)/g)) {
+-          if (!tagValues.find(t => t.tag === tag)) {
++          if (!seenTags.has(tag)) {
++            seenTags.add(tag);
+             tagValues.push(tag);
+           }
+         }
+ 
+         return {
+           $and: tagValues.map(v => {
+-            const regex = new RegExp(
+-              `(?<!#)${v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([\\s#]|$)`,
+-            );
+-            return apply(field, '$regexp', regex.source);
++            const escapedTag = v
++              .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
++              .replace(/\\\$/g, '[$]');
++            const pattern = `(?<!#)${escapedTag}([\\s#]|$)`;
++            return apply(field, '$regexp', pattern);
+           }),
+         };
+ 
+diff --git a/upcoming-release-notes/7324.md b/upcoming-release-notes/7324.md
+new file mode 100644
+index 00000000000..2a3c4255b80
+--- /dev/null
++++ b/upcoming-release-notes/7324.md
+@@ -0,0 +1,6 @@
++---
++category: Bugfixes
++authors: [gust0717]
++---
++
++Fixes transaction query by tag when tag starts with $
+
+From f031f2ff52ffcd3275a0d344f1899bac257040c8 Mon Sep 17 00:00:00 2001
+From: gust0717 <36779504+gust0717@users.noreply.github.com>
+Date: Tue, 31 Mar 2026 22:12:03 +0100
+Subject: [PATCH 2/3] Update
+ packages/loot-core/src/server/transactions/transaction-rules.ts
+
+Co-authored-by: Copilot <175728472+Copilot@users.noreply.github.com>
+---
+ packages/loot-core/src/server/transactions/transaction-rules.ts | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/packages/loot-core/src/server/transactions/transaction-rules.ts b/packages/loot-core/src/server/transactions/transaction-rules.ts
+index c0913cca9d1..9eda59f307d 100644
+--- a/packages/loot-core/src/server/transactions/transaction-rules.ts
++++ b/packages/loot-core/src/server/transactions/transaction-rules.ts
+@@ -613,7 +613,7 @@ export function conditionsToAQL(
+           $and: tagValues.map(v => {
+             const escapedTag = v
+               .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+-              .replace(/\\\$/g, '[$]');
++              .replace(/\\\$/g, '[$]'); // Use '[$]' instead of '\$' so AQL string unescaping doesn't turn it into a bare '$' end-of-string anchor
+             const pattern = `(?<!#)${escapedTag}([\\s#]|$)`;
+             return apply(field, '$regexp', pattern);
+           }),
+
+From 5858109ca8dfbe4b9c54acbcdf2673a102be5053 Mon Sep 17 00:00:00 2001
+From: gust0717 <oliveiramartinsgustavo@gmail.com>
+Date: Fri, 3 Apr 2026 17:45:34 +0100
+Subject: [PATCH 3/3] Apply coderabbitai suggestion
+
+---
+ .../loot-core/src/server/transactions/transaction-rules.ts     | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/packages/loot-core/src/server/transactions/transaction-rules.ts b/packages/loot-core/src/server/transactions/transaction-rules.ts
+index c0913cca9d1..5c307c1db07 100644
+--- a/packages/loot-core/src/server/transactions/transaction-rules.ts
++++ b/packages/loot-core/src/server/transactions/transaction-rules.ts
+@@ -599,7 +599,7 @@ export function conditionsToAQL(
+         }
+         return { $or: values.map(v => apply(field, '$eq', v)) };
+ 
+-      case 'hasTags':
++      case 'hasTags': {
+         const tagValues = [];
+         const seenTags = new Set();
+         for (const [_, tag] of value.matchAll(/(?<!#)(#[^#\s]+)/g)) {
+@@ -618,6 +618,7 @@ export function conditionsToAQL(
+             return apply(field, '$regexp', pattern);
+           }),
+         };
++      }
+ 
+       case 'notOneOf':
+         const notValues = value;
+
+```
+</details>
+
+---
+
 # Submitting the Fix
 
 The PR went through several rounds of automated and human review:
