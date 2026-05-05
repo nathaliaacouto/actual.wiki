@@ -162,6 +162,574 @@ case '$like': {
 
 ---
 
+# Fix Source Code
+
+[7270.patch.txt](https://github.com/user-attachments/files/27417756/7270.patch.txt)
+
+
+```diff
+From e4c9757f83808a3bc8305224f52ff6b03af8e5e5 Mon Sep 17 00:00:00 2001
+From: eduardopio03 <eduardojosepio@gmail.com>
+Date: Mon, 23 Mar 2026 20:07:38 +0000
+Subject: [PATCH 01/11] Escape LIKE wildcards; support ? in unicodeLike
+
+---
+ packages/desktop-client/src/queries/index.ts  | 11 +++--
+ .../src/platform/server/sqlite/unicodeLike.ts | 46 ++++++++++++-------
+ 2 files changed, 36 insertions(+), 21 deletions(-)
+
+diff --git a/packages/desktop-client/src/queries/index.ts b/packages/desktop-client/src/queries/index.ts
+index dc2c7910699..e25a7036476 100644
+--- a/packages/desktop-client/src/queries/index.ts
++++ b/packages/desktop-client/src/queries/index.ts
+@@ -84,6 +84,7 @@ export function transactionsSearch(
+   dateFormat: SyncedPrefs['dateFormat'],
+ ) {
+   const amount = currencyToAmount(search);
++  const escapedSearch = search.replace(/[%_?]/g, "\\$&");
+ 
+   // Support various date formats
+   let parsedDate;
+@@ -97,11 +98,11 @@ export function transactionsSearch(
+ 
+   return currentQuery.filter({
+     $or: {
+-      'payee.name': { $like: `%${search}%` },
+-      'payee.transfer_acct.name': { $like: `%${search}%` },
+-      notes: { $like: `%${search}%` },
+-      'category.name': { $like: `%${search}%` },
+-      'account.name': { $like: `%${search}%` },
++      'payee.name': { $like: `%${escapedSearch}%` },
++      'payee.transfer_acct.name': { $like: `%${escapedSearch}%` },
++      notes: { $like: `%${escapedSearch}%` },
++      'category.name': { $like: `%${escapedSearch}%` },
++      'account.name': { $like: `%${escapedSearch}%` },
+       $or: [
+         isDateValid(parsedDate) && { date: dayFromDate(parsedDate) },
+         amount != null && {
+diff --git a/packages/loot-core/src/platform/server/sqlite/unicodeLike.ts b/packages/loot-core/src/platform/server/sqlite/unicodeLike.ts
+index 7e60269304f..6dca065c6ac 100644
+--- a/packages/loot-core/src/platform/server/sqlite/unicodeLike.ts
++++ b/packages/loot-core/src/platform/server/sqlite/unicodeLike.ts
+@@ -2,28 +2,42 @@ import { LRUCache } from 'lru-cache';
+ 
+ const likePatternCache = new LRUCache<string, RegExp>({ max: 500 });
+ 
++function likePatternToRegex(pattern: string): RegExp {
++  let regexStr = "";
++  let i = 0;
++  while (i < pattern.length) {
++    const ch = pattern[i];
++    if (ch === "\\" && i + 1 < pattern.length) {
++      const next = pattern[i + 1];
++      if (next === "%" || next === "_" || next === "?") {
++        // escaped wildcard — treat as literal character
++        regexStr += next.replace(/[.*+^${}()|[\]\\?]/g, "\\$&"); // ? added here
++        i += 2;
++        continue;
++      }
++    }
++    if (ch === "%") {
++      regexStr += ".*";
++    } else if (ch === "?") {
++      regexStr += ".";
++    } else {
++      regexStr += ch.replace(/[.*+^${}()|[\]\\]/g, "\\$&");
++    }
++    i++;
++  }
++  return new RegExp(regexStr, "i");
++}
++
+ export function unicodeLike(
+   pattern: string | null,
+-  value: string | null,
++  value: string | null
+ ): number {
+-  if (!pattern) {
+-    return 0;
+-  }
+-
+-  if (!value) {
+-    value = '';
+-  }
++  if (!pattern) return 0;
++  if (!value) value = "";
+ 
+   let cachedRegExp = likePatternCache.get(pattern);
+   if (!cachedRegExp) {
+-    // we don't escape ? and % because we don't know
+-    // whether they originate from the user input or from our query compiler.
+-    // Maybe improve the query compiler to correctly process these characters?
+-    const processedPattern = pattern
+-      .replace(/[.*+^${}()|[\]\\]/g, '\\$&')
+-      .replaceAll('?', '.')
+-      .replaceAll('%', '.*');
+-    cachedRegExp = new RegExp(processedPattern, 'i');
++    cachedRegExp = likePatternToRegex(pattern);
+     likePatternCache.set(pattern, cachedRegExp);
+   }
+ 
+
+From 7023d0275a5daa38b218f2e4bbeead23702206a3 Mon Sep 17 00:00:00 2001
+From: eduardopio03 <eduardojosepio@gmail.com>
+Date: Mon, 23 Mar 2026 20:28:51 +0000
+Subject: [PATCH 02/11] add release notes
+
+---
+ upcoming-release-notes/7270.md | 6 ++++++
+ 1 file changed, 6 insertions(+)
+ create mode 100644 upcoming-release-notes/7270.md
+
+diff --git a/upcoming-release-notes/7270.md b/upcoming-release-notes/7270.md
+new file mode 100644
+index 00000000000..2d7a7b5c1c0
+--- /dev/null
++++ b/upcoming-release-notes/7270.md
+@@ -0,0 +1,6 @@
++---
++category: Bugfixes
++authors: [eduardopio03]
++---
++
++Fix transaction quick search incorrectly treating "?" and "%" as wildcards, causing all transactions to be returned instead of only those matching the literal character
+
+From d8a2843a5ba5c17d24cda53370757850eeb0346a Mon Sep 17 00:00:00 2001
+From: "autofix-ci[bot]" <114827586+autofix-ci[bot]@users.noreply.github.com>
+Date: Mon, 23 Mar 2026 20:37:00 +0000
+Subject: [PATCH 03/11] [autofix.ci] apply automated fixes
+
+---
+ packages/desktop-client/src/queries/index.ts  |  2 +-
+ .../src/platform/server/sqlite/unicodeLike.ts | 24 +++++++++----------
+ 2 files changed, 13 insertions(+), 13 deletions(-)
+
+diff --git a/packages/desktop-client/src/queries/index.ts b/packages/desktop-client/src/queries/index.ts
+index e25a7036476..7a8b811e597 100644
+--- a/packages/desktop-client/src/queries/index.ts
++++ b/packages/desktop-client/src/queries/index.ts
+@@ -84,7 +84,7 @@ export function transactionsSearch(
+   dateFormat: SyncedPrefs['dateFormat'],
+ ) {
+   const amount = currencyToAmount(search);
+-  const escapedSearch = search.replace(/[%_?]/g, "\\$&");
++  const escapedSearch = search.replace(/[%_?]/g, '\\$&');
+ 
+   // Support various date formats
+   let parsedDate;
+diff --git a/packages/loot-core/src/platform/server/sqlite/unicodeLike.ts b/packages/loot-core/src/platform/server/sqlite/unicodeLike.ts
+index 6dca065c6ac..1ebc615b44e 100644
+--- a/packages/loot-core/src/platform/server/sqlite/unicodeLike.ts
++++ b/packages/loot-core/src/platform/server/sqlite/unicodeLike.ts
+@@ -3,37 +3,37 @@ import { LRUCache } from 'lru-cache';
+ const likePatternCache = new LRUCache<string, RegExp>({ max: 500 });
+ 
+ function likePatternToRegex(pattern: string): RegExp {
+-  let regexStr = "";
++  let regexStr = '';
+   let i = 0;
+   while (i < pattern.length) {
+     const ch = pattern[i];
+-    if (ch === "\\" && i + 1 < pattern.length) {
++    if (ch === '\\' && i + 1 < pattern.length) {
+       const next = pattern[i + 1];
+-      if (next === "%" || next === "_" || next === "?") {
++      if (next === '%' || next === '_' || next === '?') {
+         // escaped wildcard — treat as literal character
+-        regexStr += next.replace(/[.*+^${}()|[\]\\?]/g, "\\$&"); // ? added here
++        regexStr += next.replace(/[.*+^${}()|[\]\\?]/g, '\\$&'); // ? added here
+         i += 2;
+         continue;
+       }
+     }
+-    if (ch === "%") {
+-      regexStr += ".*";
+-    } else if (ch === "?") {
+-      regexStr += ".";
++    if (ch === '%') {
++      regexStr += '.*';
++    } else if (ch === '?') {
++      regexStr += '.';
+     } else {
+-      regexStr += ch.replace(/[.*+^${}()|[\]\\]/g, "\\$&");
++      regexStr += ch.replace(/[.*+^${}()|[\]\\]/g, '\\$&');
+     }
+     i++;
+   }
+-  return new RegExp(regexStr, "i");
++  return new RegExp(regexStr, 'i');
+ }
+ 
+ export function unicodeLike(
+   pattern: string | null,
+-  value: string | null
++  value: string | null,
+ ): number {
+   if (!pattern) return 0;
+-  if (!value) value = "";
++  if (!value) value = '';
+ 
+   let cachedRegExp = likePatternCache.get(pattern);
+   if (!cachedRegExp) {
+
+From 6e27586eee6e4550d858804eba10a163a84868e3 Mon Sep 17 00:00:00 2001
+From: eduardopio03 <eduardojosepio@gmail.com>
+Date: Mon, 23 Mar 2026 20:55:36 +0000
+Subject: [PATCH 04/11] Revert "[autofix.ci] apply automated fixes"
+
+This reverts commit d8a2843a5ba5c17d24cda53370757850eeb0346a.
+---
+ packages/desktop-client/src/queries/index.ts  |  2 +-
+ .../src/platform/server/sqlite/unicodeLike.ts | 24 +++++++++----------
+ 2 files changed, 13 insertions(+), 13 deletions(-)
+
+diff --git a/packages/desktop-client/src/queries/index.ts b/packages/desktop-client/src/queries/index.ts
+index 7a8b811e597..e25a7036476 100644
+--- a/packages/desktop-client/src/queries/index.ts
++++ b/packages/desktop-client/src/queries/index.ts
+@@ -84,7 +84,7 @@ export function transactionsSearch(
+   dateFormat: SyncedPrefs['dateFormat'],
+ ) {
+   const amount = currencyToAmount(search);
+-  const escapedSearch = search.replace(/[%_?]/g, '\\$&');
++  const escapedSearch = search.replace(/[%_?]/g, "\\$&");
+ 
+   // Support various date formats
+   let parsedDate;
+diff --git a/packages/loot-core/src/platform/server/sqlite/unicodeLike.ts b/packages/loot-core/src/platform/server/sqlite/unicodeLike.ts
+index 1ebc615b44e..6dca065c6ac 100644
+--- a/packages/loot-core/src/platform/server/sqlite/unicodeLike.ts
++++ b/packages/loot-core/src/platform/server/sqlite/unicodeLike.ts
+@@ -3,37 +3,37 @@ import { LRUCache } from 'lru-cache';
+ const likePatternCache = new LRUCache<string, RegExp>({ max: 500 });
+ 
+ function likePatternToRegex(pattern: string): RegExp {
+-  let regexStr = '';
++  let regexStr = "";
+   let i = 0;
+   while (i < pattern.length) {
+     const ch = pattern[i];
+-    if (ch === '\\' && i + 1 < pattern.length) {
++    if (ch === "\\" && i + 1 < pattern.length) {
+       const next = pattern[i + 1];
+-      if (next === '%' || next === '_' || next === '?') {
++      if (next === "%" || next === "_" || next === "?") {
+         // escaped wildcard — treat as literal character
+-        regexStr += next.replace(/[.*+^${}()|[\]\\?]/g, '\\$&'); // ? added here
++        regexStr += next.replace(/[.*+^${}()|[\]\\?]/g, "\\$&"); // ? added here
+         i += 2;
+         continue;
+       }
+     }
+-    if (ch === '%') {
+-      regexStr += '.*';
+-    } else if (ch === '?') {
+-      regexStr += '.';
++    if (ch === "%") {
++      regexStr += ".*";
++    } else if (ch === "?") {
++      regexStr += ".";
+     } else {
+-      regexStr += ch.replace(/[.*+^${}()|[\]\\]/g, '\\$&');
++      regexStr += ch.replace(/[.*+^${}()|[\]\\]/g, "\\$&");
+     }
+     i++;
+   }
+-  return new RegExp(regexStr, 'i');
++  return new RegExp(regexStr, "i");
+ }
+ 
+ export function unicodeLike(
+   pattern: string | null,
+-  value: string | null,
++  value: string | null
+ ): number {
+   if (!pattern) return 0;
+-  if (!value) value = '';
++  if (!value) value = "";
+ 
+   let cachedRegExp = likePatternCache.get(pattern);
+   if (!cachedRegExp) {
+
+From 08e5a8098f416401815b4df3549e93447538608e Mon Sep 17 00:00:00 2001
+From: "autofix-ci[bot]" <114827586+autofix-ci[bot]@users.noreply.github.com>
+Date: Mon, 23 Mar 2026 20:56:32 +0000
+Subject: [PATCH 05/11] [autofix.ci] apply automated fixes
+
+---
+ packages/desktop-client/src/queries/index.ts  |  2 +-
+ .../src/platform/server/sqlite/unicodeLike.ts | 24 +++++++++----------
+ 2 files changed, 13 insertions(+), 13 deletions(-)
+
+diff --git a/packages/desktop-client/src/queries/index.ts b/packages/desktop-client/src/queries/index.ts
+index e25a7036476..7a8b811e597 100644
+--- a/packages/desktop-client/src/queries/index.ts
++++ b/packages/desktop-client/src/queries/index.ts
+@@ -84,7 +84,7 @@ export function transactionsSearch(
+   dateFormat: SyncedPrefs['dateFormat'],
+ ) {
+   const amount = currencyToAmount(search);
+-  const escapedSearch = search.replace(/[%_?]/g, "\\$&");
++  const escapedSearch = search.replace(/[%_?]/g, '\\$&');
+ 
+   // Support various date formats
+   let parsedDate;
+diff --git a/packages/loot-core/src/platform/server/sqlite/unicodeLike.ts b/packages/loot-core/src/platform/server/sqlite/unicodeLike.ts
+index 6dca065c6ac..1ebc615b44e 100644
+--- a/packages/loot-core/src/platform/server/sqlite/unicodeLike.ts
++++ b/packages/loot-core/src/platform/server/sqlite/unicodeLike.ts
+@@ -3,37 +3,37 @@ import { LRUCache } from 'lru-cache';
+ const likePatternCache = new LRUCache<string, RegExp>({ max: 500 });
+ 
+ function likePatternToRegex(pattern: string): RegExp {
+-  let regexStr = "";
++  let regexStr = '';
+   let i = 0;
+   while (i < pattern.length) {
+     const ch = pattern[i];
+-    if (ch === "\\" && i + 1 < pattern.length) {
++    if (ch === '\\' && i + 1 < pattern.length) {
+       const next = pattern[i + 1];
+-      if (next === "%" || next === "_" || next === "?") {
++      if (next === '%' || next === '_' || next === '?') {
+         // escaped wildcard — treat as literal character
+-        regexStr += next.replace(/[.*+^${}()|[\]\\?]/g, "\\$&"); // ? added here
++        regexStr += next.replace(/[.*+^${}()|[\]\\?]/g, '\\$&'); // ? added here
+         i += 2;
+         continue;
+       }
+     }
+-    if (ch === "%") {
+-      regexStr += ".*";
+-    } else if (ch === "?") {
+-      regexStr += ".";
++    if (ch === '%') {
++      regexStr += '.*';
++    } else if (ch === '?') {
++      regexStr += '.';
+     } else {
+-      regexStr += ch.replace(/[.*+^${}()|[\]\\]/g, "\\$&");
++      regexStr += ch.replace(/[.*+^${}()|[\]\\]/g, '\\$&');
+     }
+     i++;
+   }
+-  return new RegExp(regexStr, "i");
++  return new RegExp(regexStr, 'i');
+ }
+ 
+ export function unicodeLike(
+   pattern: string | null,
+-  value: string | null
++  value: string | null,
+ ): number {
+   if (!pattern) return 0;
+-  if (!value) value = "";
++  if (!value) value = '';
+ 
+   let cachedRegExp = likePatternCache.get(pattern);
+   if (!cachedRegExp) {
+
+From e01706d1abd2a616b752a0dd0d004d3edd56e770 Mon Sep 17 00:00:00 2001
+From: eduardopio03 <eduardojosepio@gmail.com>
+Date: Mon, 23 Mar 2026 21:17:48 +0000
+Subject: [PATCH 06/11] fix: address bot review feedback for escapes
+
+---
+ packages/desktop-client/src/queries/index.ts                 | 2 +-
+ packages/loot-core/src/platform/server/sqlite/unicodeLike.ts | 2 +-
+ 2 files changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/packages/desktop-client/src/queries/index.ts b/packages/desktop-client/src/queries/index.ts
+index 7a8b811e597..5740158f770 100644
+--- a/packages/desktop-client/src/queries/index.ts
++++ b/packages/desktop-client/src/queries/index.ts
+@@ -84,7 +84,7 @@ export function transactionsSearch(
+   dateFormat: SyncedPrefs['dateFormat'],
+ ) {
+   const amount = currencyToAmount(search);
+-  const escapedSearch = search.replace(/[%_?]/g, '\\$&');
++  const escapedSearch = search.replace(/[\\%_?]/g, '\\$&');
+ 
+   // Support various date formats
+   let parsedDate;
+diff --git a/packages/loot-core/src/platform/server/sqlite/unicodeLike.ts b/packages/loot-core/src/platform/server/sqlite/unicodeLike.ts
+index 1ebc615b44e..8b6ecb434f5 100644
+--- a/packages/loot-core/src/platform/server/sqlite/unicodeLike.ts
++++ b/packages/loot-core/src/platform/server/sqlite/unicodeLike.ts
+@@ -9,7 +9,7 @@ function likePatternToRegex(pattern: string): RegExp {
+     const ch = pattern[i];
+     if (ch === '\\' && i + 1 < pattern.length) {
+       const next = pattern[i + 1];
+-      if (next === '%' || next === '_' || next === '?') {
++      if (next === '%' || next === '?') {
+         // escaped wildcard — treat as literal character
+         regexStr += next.replace(/[.*+^${}()|[\]\\?]/g, '\\$&'); // ? added here
+         i += 2;
+
+From ebbeb06ba9d1896782f14a378eb3cb0f3285212d Mon Sep 17 00:00:00 2001
+From: eduardopio03 <eduardojosepio@gmail.com>
+Date: Tue, 24 Mar 2026 17:20:39 +0000
+Subject: [PATCH 07/11] Support escaped backslash
+
+---
+ packages/loot-core/src/platform/server/sqlite/unicodeLike.ts | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/packages/loot-core/src/platform/server/sqlite/unicodeLike.ts b/packages/loot-core/src/platform/server/sqlite/unicodeLike.ts
+index 8b6ecb434f5..bc20132beb2 100644
+--- a/packages/loot-core/src/platform/server/sqlite/unicodeLike.ts
++++ b/packages/loot-core/src/platform/server/sqlite/unicodeLike.ts
+@@ -9,7 +9,7 @@ function likePatternToRegex(pattern: string): RegExp {
+     const ch = pattern[i];
+     if (ch === '\\' && i + 1 < pattern.length) {
+       const next = pattern[i + 1];
+-      if (next === '%' || next === '?') {
++      if (next === '%' || next === '?' || next === '\\') {
+         // escaped wildcard — treat as literal character
+         regexStr += next.replace(/[.*+^${}()|[\]\\?]/g, '\\$&'); // ? added here
+         i += 2;
+
+From afc32defa9709b9e56e6dd0fb730479f41e8cd6a Mon Sep 17 00:00:00 2001
+From: eduardopio03 <eduardojosepio@gmail.com>
+Date: Tue, 24 Mar 2026 17:21:01 +0000
+Subject: [PATCH 08/11] Add tests for escaped characters in unicodeLike
+
+---
+ .../src/platform/server/sqlite/unicodeLike.test.ts | 14 ++++++++++++++
+ 1 file changed, 14 insertions(+)
+
+diff --git a/packages/loot-core/src/platform/server/sqlite/unicodeLike.test.ts b/packages/loot-core/src/platform/server/sqlite/unicodeLike.test.ts
+index 0d8809ad74d..fb2061dd6c6 100644
+--- a/packages/loot-core/src/platform/server/sqlite/unicodeLike.test.ts
++++ b/packages/loot-core/src/platform/server/sqlite/unicodeLike.test.ts
+@@ -55,4 +55,18 @@ describe('unicode LIKE functionality', () => {
+ 
+     expect(result).toBe(0);
+   });
++
++  it("should treat \\% as a literal % character instead of a wildcard", () => {
++    expect(unicodeLike("100\\%", "100%")).toBe(1);
++    expect(unicodeLike("100\\%", "1000")).toBe(0);
++  });
++
++  it("should treat \\? as a literal ? character instead of a wildcard", () => {
++    expect(unicodeLike("what\\?", "what?")).toBe(1);
++    expect(unicodeLike("what\\?", "what!")).toBe(0);
++  });
++
++  it("should treat \\\\ as a literal \\ character", () => {
++    expect(unicodeLike("c:\\\\test", "c:\\test")).toBe(1);
++  });
+ });
+
+From 4ea8bdafb91ffd20fbf52a653455f427055eace5 Mon Sep 17 00:00:00 2001
+From: "autofix-ci[bot]" <114827586+autofix-ci[bot]@users.noreply.github.com>
+Date: Tue, 24 Mar 2026 17:22:06 +0000
+Subject: [PATCH 09/11] [autofix.ci] apply automated fixes
+
+---
+ .../platform/server/sqlite/unicodeLike.test.ts   | 16 ++++++++--------
+ 1 file changed, 8 insertions(+), 8 deletions(-)
+
+diff --git a/packages/loot-core/src/platform/server/sqlite/unicodeLike.test.ts b/packages/loot-core/src/platform/server/sqlite/unicodeLike.test.ts
+index fb2061dd6c6..bd953a193f3 100644
+--- a/packages/loot-core/src/platform/server/sqlite/unicodeLike.test.ts
++++ b/packages/loot-core/src/platform/server/sqlite/unicodeLike.test.ts
+@@ -56,17 +56,17 @@ describe('unicode LIKE functionality', () => {
+     expect(result).toBe(0);
+   });
+ 
+-  it("should treat \\% as a literal % character instead of a wildcard", () => {
+-    expect(unicodeLike("100\\%", "100%")).toBe(1);
+-    expect(unicodeLike("100\\%", "1000")).toBe(0);
++  it('should treat \\% as a literal % character instead of a wildcard', () => {
++    expect(unicodeLike('100\\%', '100%')).toBe(1);
++    expect(unicodeLike('100\\%', '1000')).toBe(0);
+   });
+ 
+-  it("should treat \\? as a literal ? character instead of a wildcard", () => {
+-    expect(unicodeLike("what\\?", "what?")).toBe(1);
+-    expect(unicodeLike("what\\?", "what!")).toBe(0);
++  it('should treat \\? as a literal ? character instead of a wildcard', () => {
++    expect(unicodeLike('what\\?', 'what?')).toBe(1);
++    expect(unicodeLike('what\\?', 'what!')).toBe(0);
+   });
+ 
+-  it("should treat \\\\ as a literal \\ character", () => {
+-    expect(unicodeLike("c:\\\\test", "c:\\test")).toBe(1);
++  it('should treat \\\\ as a literal \\ character', () => {
++    expect(unicodeLike('c:\\\\test', 'c:\\test')).toBe(1);
+   });
+ });
+
+From 8f884f1aa5554946d223b9c0fc65fbd2ee844a06 Mon Sep 17 00:00:00 2001
+From: eduardopio03 <eduardojosepio@gmail.com>
+Date: Tue, 24 Mar 2026 22:23:27 +0000
+Subject: [PATCH 10/11] Remove underscore from escaped search regex
+
+---
+ packages/desktop-client/src/queries/index.ts | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/packages/desktop-client/src/queries/index.ts b/packages/desktop-client/src/queries/index.ts
+index 5740158f770..9b5ac7ec42a 100644
+--- a/packages/desktop-client/src/queries/index.ts
++++ b/packages/desktop-client/src/queries/index.ts
+@@ -84,7 +84,7 @@ export function transactionsSearch(
+   dateFormat: SyncedPrefs['dateFormat'],
+ ) {
+   const amount = currencyToAmount(search);
+-  const escapedSearch = search.replace(/[\\%_?]/g, '\\$&');
++  const escapedSearch = search.replace(/[\\%?]/g, '\\$&');
+ 
+   // Support various date formats
+   let parsedDate;
+
+From c07ea8c1d4c4936142852bac2e1c3bb54660a830 Mon Sep 17 00:00:00 2001
+From: Eduardo Pio <138618910+eduardopio03@users.noreply.github.com>
+Date: Wed, 8 Apr 2026 16:12:14 +0100
+Subject: [PATCH 11/11] Refactor regex escaping to use REGEX_SPECIAL constant
+
+---
+ .../loot-core/src/platform/server/sqlite/unicodeLike.ts     | 6 ++++--
+ 1 file changed, 4 insertions(+), 2 deletions(-)
+
+diff --git a/packages/loot-core/src/platform/server/sqlite/unicodeLike.ts b/packages/loot-core/src/platform/server/sqlite/unicodeLike.ts
+index bc20132beb2..1e7051d96bc 100644
+--- a/packages/loot-core/src/platform/server/sqlite/unicodeLike.ts
++++ b/packages/loot-core/src/platform/server/sqlite/unicodeLike.ts
+@@ -2,6 +2,8 @@ import { LRUCache } from 'lru-cache';
+ 
+ const likePatternCache = new LRUCache<string, RegExp>({ max: 500 });
+ 
++const REGEX_SPECIAL = /[.*+^${}()|[\]\\?]/g;
++
+ function likePatternToRegex(pattern: string): RegExp {
+   let regexStr = '';
+   let i = 0;
+@@ -11,7 +13,7 @@ function likePatternToRegex(pattern: string): RegExp {
+       const next = pattern[i + 1];
+       if (next === '%' || next === '?' || next === '\\') {
+         // escaped wildcard — treat as literal character
+-        regexStr += next.replace(/[.*+^${}()|[\]\\?]/g, '\\$&'); // ? added here
++        regexStr += next.replace(REGEX_SPECIAL, '\\$&'); // ? added here
+         i += 2;
+         continue;
+       }
+@@ -21,7 +23,7 @@ function likePatternToRegex(pattern: string): RegExp {
+     } else if (ch === '?') {
+       regexStr += '.';
+     } else {
+-      regexStr += ch.replace(/[.*+^${}()|[\]\\]/g, '\\$&');
++      regexStr += ch.replace(REGEX_SPECIAL, '\\$&');
+     }
+     i++;
+   }
+
+```
+
+---
+
 # Submitting the Fix
 
 The PR went through several rounds of automated and human review:
