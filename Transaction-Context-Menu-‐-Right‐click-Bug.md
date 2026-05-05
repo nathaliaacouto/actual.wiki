@@ -95,6 +95,82 @@ A release notes file was added following the project contribution guidelines, ge
 
 ---
 
+# Fix Source Code
+
+[7264.patch.txt](https://github.com/user-attachments/files/27417853/7264.patch.txt)
+
+```diff
+From 5891e5f7f1a2f69a4dd4e4bc9f789ab78017cbd9 Mon Sep 17 00:00:00 2001
+From: nathaliaacouto <nvc@cesar.school>
+Date: Sun, 22 Mar 2026 21:19:59 +0000
+Subject: [PATCH 1/2] fix: transactions table menu
+
+---
+ .../src/components/transactions/TransactionsTable.tsx       | 6 ++++--
+ 1 file changed, 4 insertions(+), 2 deletions(-)
+
+diff --git a/packages/desktop-client/src/components/transactions/TransactionsTable.tsx b/packages/desktop-client/src/components/transactions/TransactionsTable.tsx
+index ddb7ca390ff..96d37e1d3b4 100644
+--- a/packages/desktop-client/src/components/transactions/TransactionsTable.tsx
++++ b/packages/desktop-client/src/components/transactions/TransactionsTable.tsx
+@@ -1321,10 +1321,12 @@ const Transaction = memo(function Transaction({
+           triggerRef={triggerRef}
+           placement="bottom start"
+           isOpen={menuOpen}
+-          onOpenChange={() => setMenuOpen(false)}
++          onOpenChange={(isOpen) => {
++            if(!isOpen) setMenuOpen(false);
++          }}
+           {...position}
+           style={{ width: 200, margin: 1 }}
+-          isNonModal
++          isNonModal={false}
+         >
+           <TransactionMenu
+             transaction={transaction}
+
+From 051775047c5bebe53ee907450d643629d1092d58 Mon Sep 17 00:00:00 2001
+From: nathaliaacouto <nvc@cesar.school>
+Date: Sun, 22 Mar 2026 21:27:56 +0000
+Subject: [PATCH 2/2] fix: release notes
+
+---
+ .../src/components/transactions/TransactionsTable.tsx       | 4 ++--
+ upcoming-release-notes/7264.md                              | 6 ++++++
+ 2 files changed, 8 insertions(+), 2 deletions(-)
+ create mode 100644 upcoming-release-notes/7264.md
+
+diff --git a/packages/desktop-client/src/components/transactions/TransactionsTable.tsx b/packages/desktop-client/src/components/transactions/TransactionsTable.tsx
+index 96d37e1d3b4..e16f6b4ac76 100644
+--- a/packages/desktop-client/src/components/transactions/TransactionsTable.tsx
++++ b/packages/desktop-client/src/components/transactions/TransactionsTable.tsx
+@@ -1321,8 +1321,8 @@ const Transaction = memo(function Transaction({
+           triggerRef={triggerRef}
+           placement="bottom start"
+           isOpen={menuOpen}
+-          onOpenChange={(isOpen) => {
+-            if(!isOpen) setMenuOpen(false);
++          onOpenChange={isOpen => {
++            if (!isOpen) setMenuOpen(false);
+           }}
+           {...position}
+           style={{ width: 200, margin: 1 }}
+diff --git a/upcoming-release-notes/7264.md b/upcoming-release-notes/7264.md
+new file mode 100644
+index 00000000000..18b77c42c65
+--- /dev/null
++++ b/upcoming-release-notes/7264.md
+@@ -0,0 +1,6 @@
++---
++category: Bugfixes
++authors: [nathaliaacouto]
++---
++
++This PR fixes a bug where the transaction context menu (right-click) would remain stuck on the screen if opened while a transaction cell was in edit mode.
+
+```
+
+---
 # Submitting the Fix
 
 The PR went through rounds of automated and human review:
