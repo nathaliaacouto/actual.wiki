@@ -1,4 +1,4 @@
-# Issue description & Requirements
+# Issue Description & Requirements
 The issue addressed a UI bug on the transactions page. Specifically, when a user right-clicked a transaction row (particularly while a cell was in edit mode), the context menu would fail to close when losing focus. This behavior allowed multiple "ghost" context menus to remain open and overlap on the screen simultaneously.
 
 ## Issue Metadata
@@ -45,7 +45,7 @@ As an Actual Budget user, I want the transaction context menu to close automatic
   </tr>
   <tr>
     <td><b>Expected outcome</b></td>
-    <td>Context menu is shown, if user clicks somewhere else, it disappears</td>
+    <td>Context menu is shown, ifthe  user clicks somewhere else, it disappears</td>
   </tr>
   <tr>
     <td><b>Actual outcome (before fix)</b></td>
@@ -89,7 +89,7 @@ This file contains the frontend view and logic for the transactions table. The f
 
 ## 2. upcoming-release-notes/7264.md
 
-A release notes file was added following the project contribution guidelines, generated using `yarn generate:release-notes`
+A release notes file was added following the project contribution guidelines, generated using `yarn generate:release-notes`.
 
 <img width="1083" height="263" alt="Captura de Tela 2026-04-06 às 10 06 08" src="https://github.com/user-attachments/assets/c44fff14-21a3-48c7-805a-fc6ba19ea06a" />
 
@@ -180,7 +180,7 @@ index 00000000000..18b77c42c65
 The PR went through rounds of automated and human review:
 
 - CodeRabbit (AI bot)
-- matt-fid (core contributor) approved and moved the changes to the merge queue.
+- matt-fidd (core contributor) approved and moved the changes to the merge queue, and the PR was subsequently merged.
 
 
 
