@@ -94,7 +94,7 @@ The user's raw search string was being interpolated directly into $like query pa
 
 ### Layer 2 - unicodeLike (unicodeLike.ts)
 
-The UNICODE_LIKE custom SQLite function converts a LIKE-style pattern into a JavaScript regular expression. The original code processed the pattern in a single pass, unconditionally turning every % into.* and every ? into . wihout no mechanism to treat them as literals. The fix replaces this with a character-by-character parser that recognises backslash-escaped sequences: \% becomes a literal %, \? becomes a literal ? and \\ becomes a literal backslash. The original code event contained a comment acknowledging this limitation: "Maybe improve the query compiler to correctly process these characters?"
+The UNICODE_LIKE custom SQLite function converts a LIKE-style pattern into a JavaScript regular expression. The original code processed the pattern in a single pass, unconditionally turning every % into.* and every ? into . without any mechanism to treat them as literals. The fix replaces this with a character-by-character parser that recognises backslash-escaped sequences: \% becomes a literal %, \? becomes a literal ? and \\ becomes a literal backslash. The original code event contained a comment acknowledging this limitation: "Maybe improve the query compiler to correctly process these characters?"
 
 ### UML Sequence Diagram
 
@@ -109,7 +109,7 @@ The UNICODE_LIKE custom SQLite function converts a LIKE-style pattern into a Jav
   </tr>
   <tr>
     <td><b>unicodeLike.ts</b></td>
-    <td>Whithout this change, the \? escape sequence produced by the index.ts is still mishandled - the backslash is treated as a regular character and ? is still converted to a regex wildcard. This layers honours the escape signal</td>
+    <td>Without this change, the \? escape sequence produced by the index.ts is still mishandled - the backslash is treated as a regular character and ? is still converted to a regex wildcard. This layers honours the escape signal</td>
   </tr>
 </table>
 
@@ -740,7 +740,7 @@ The PR went through several rounds of automated and human review:
 
 - CodeRabbit (AI bot) flagged that the backslash was not being escaped in index.ts, which would cause searches containing a backslash to misbehave. This was fixed by including \\ in the escape regex
 - CodeRabbit also flagged that _ should not be treated as an escaped wildcard in unicodeLike.ts, since UNICODE_LIKE does not treat it as a wildcard. The condition was updated to only handle \\%, \\?, and \\\\
-- matt-fid (core contributor) request the addition of unit tests for the new escape behaviour. Three tests were added covering this
+- matt-fidd (core contributor) requested the addition of unit tests for the new escape behaviour. Three tests were added covering this
 After all feedback was addressed, CodeRabbit approved the PR and it was marked ready for review
 
 
