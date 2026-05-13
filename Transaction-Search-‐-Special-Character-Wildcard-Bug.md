@@ -94,7 +94,7 @@ The user's raw search string was being interpolated directly into $like query pa
 
 ### Layer 2 - unicodeLike (unicodeLike.ts)
 
-The UNICODE_LIKE custom SQLite function converts a LIKE-style pattern into a JavaScript regular expression. The original code processed the pattern in a single pass, unconditionally turning every % into.* and every ? into . without any mechanism to treat them as literals. The fix replaces this with a character-by-character parser that recognises backslash-escaped sequences: \% becomes a literal %, \? becomes a literal ? and \\ becomes a literal backslash. The original code even contained a comment acknowledging this limitation: "Maybe improve the query compiler to correctly process these characters?"
+The UNICODE_LIKE custom SQLite function converts a LIKE-style pattern into a JavaScript regular expression. The original code processed the pattern in a single pass, unconditionally turning every % into .* and every ? into . without any mechanism to treat them as literals. The fix replaces this with a character-by-character parser that recognises backslash-escaped sequences: \% becomes a literal %, \? becomes a literal ? and \\ becomes a literal backslash. The original code even contained a comment acknowledging this limitation: "Maybe improve the query compiler to correctly process these characters?"
 
 ### UML Sequence Diagram
 
@@ -126,7 +126,7 @@ This file contains the transactionsSearch function, which builds the database qu
 **Key decisions in this change:**
 
 - <td>\\, %, and ? are included in the escape regex
-- _ is intentionally excluded - UNICODE_LIKE does not treat _ as wildcards, unlike standard SQL LIKE
+- _ is intentionally excluded - UNICODE_LIKE does not treat _ as a wildcard, unlike standard SQL LIKE
 - The original search variable is kept for date and amount parsing, which use exact comparisons and need the raw value
 
 
