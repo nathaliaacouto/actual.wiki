@@ -54,7 +54,7 @@ As a user of Actual Budget, I want to be able to type special characters such as
   </tr>
   <tr>
     <td><b>Expected outcome</b></td>
-    <td>Only transactions whose payee, notes, category or account contains a literal ? character are shown</td>
+    <td>Only transactions whose payee, notes, category, or account contains a literal ? character are shown</td>
   </tr>
   <tr>
     <td><b>Actual outcome (before fix)</b></td>
@@ -100,7 +100,7 @@ The UNICODE_LIKE custom SQLite function converts a LIKE-style pattern into a Jav
 
 <img width = 600 alt="fix_diagram" src="https://github.com/user-attachments/assets/bb678cab-085b-47e8-95d4-bda9dced3cf4" />
 
-### Why both files were required
+### Why were both files required
 
 <table>
   <tr>
@@ -127,12 +127,12 @@ This file contains the transactionsSearch function, which builds the database qu
 
 - <td>\\, %, and ? are included in the escape regex
 - _ is intentionally excluded - UNICODE_LIKE does not treat _ as a wildcard, unlike standard SQL LIKE
-- The original search variable is kept for date and amount parsing, which use exact comparisons and need the raw value
+- The original search variable is kept for date and amount parsing, which uses exact comparisons and needs the raw value
 
 
 ## 2. packages/loot-core/src/platform/server/sqlite/unicodeLike.ts
 
-This file implements the UNICODE_LIKE custom SQLite function. It converts a LIKE-style pattern into a JavaScript RegExp using an LRU cache for performance. The original implementation used a single-pass string replacement that has no escape mechanism, and even contained a comment acknowledging the issue.
+This file implements the UNICODE_LIKE custom SQLite function. It converts a LIKE-style pattern into a JavaScript RegExp using an LRU cache for performance. The original implementation used a single-pass string replacement that had no escape mechanism and even contained a comment acknowledging the issue.
 
 <img width=1200 alt="image" src="https://github.com/user-attachments/assets/c629eb19-2be2-45fa-ba64-1d6fb0941da5" />
 <img width=1200 alt="image" src="https://github.com/user-attachments/assets/d976f722-40a7-460f-861b-3b3ad0fff0be" />
@@ -145,7 +145,7 @@ Unit tests were added to verify the new escape behaviour, as requested by the pr
 
 ## 4. upcoming-release-notes/7270.md (new file)
 
-A release notes file was added following the project contribution guidelines, generated using `yarn generate:release-notes`
+A release notes file was added following the project contribution guidelines, generated using `yarn generate:release-notes.`
 
 <img width=1200 alt="image" src="https://github.com/user-attachments/assets/99c5457a-c86b-4c09-b0d5-53c966145f20" />
 
@@ -741,6 +741,6 @@ The PR went through several rounds of automated and human review:
 - CodeRabbit (AI bot) flagged that the backslash was not being escaped in index.ts, which would cause searches containing a backslash to misbehave. This was fixed by including \\ in the escape regex
 - CodeRabbit also flagged that _ should not be treated as an escaped wildcard in unicodeLike.ts, since UNICODE_LIKE does not treat it as a wildcard. The condition was updated to only handle \\%, \\?, and \\\\
 - matt-fidd (core contributor) requested the addition of unit tests for the new escape behaviour. Three tests were added covering this
-After all feedback was addressed, CodeRabbit approved the PR and matt-fidd merged it.
+After all feedback was addressed, CodeRabbit approved the PR, and matt-fidd merged it.
 
 
