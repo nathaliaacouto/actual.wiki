@@ -145,7 +145,7 @@ Unit tests were added to verify the new escape behaviour, as requested by the pr
 
 ## 4. upcoming-release-notes/7270.md (new file)
 
-A release notes file was added following the project contribution guidelines, generated using `yarn generate:release-notes.`
+A release notes file was added following the project contribution guidelines, generated using `yarn generate:release-notes`.
 
 <img width=1200 alt="image" src="https://github.com/user-attachments/assets/99c5457a-c86b-4c09-b0d5-53c966145f20" />
 
