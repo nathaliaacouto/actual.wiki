@@ -7,7 +7,7 @@ Our assessment is grounded in the hands-on experience of resolving three issues
 [#7113](https://github.com/nathaliaacouto/actual/wiki/Transaction-Context-Menu-%E2%80%90-Right%E2%80%90click-Bug),
 [#5680](https://github.com/nathaliaacouto/actual/wiki/Transaction-Search-by-Tag-%E2%80%90-Special-Character-Wildcard-Bug)), and is rated on a 6-point scale from A to F.
 
-| **Artefact** | **Rating** | **Summary |
+| **Artefact** | **Rating** | **Summary** |
 | ------------ | ---------- | --------- |
 | Source Code | B | Well-structured monorepo with strong typing, but cross-package implicit coupling raised the cost of localising bugs |
 | Documentation | B | Comprehensive user and contributor docs; gap only at internal subsystem level |
