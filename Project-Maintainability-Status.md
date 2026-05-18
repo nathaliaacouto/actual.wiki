@@ -11,7 +11,7 @@ Our assessment is grounded in the hands-on experience of resolving three issues
 | ------------ | ---------- | --------- |
 | Source Code | B | Well-structured monorepo with strong typing, but cross-package implicit coupling raised the cost of localising bugs |
 | Documentation | B | Comprehensive user and contributor docs; gap only at internal subsystem level |
-| Community Support |  |  |
+| Community Support | B | Active Discord and helpful maintainers, though PR re-reviews suffer from slow turnaround times |
 | Test Coverage |  |  |
 
 ---
@@ -46,7 +46,13 @@ What cost us time was the absence of documentation at the subsystem level. The p
 
 **Suggested improvement:** Add a page under *Contributing > Project Structure* documenting the search and query subsystem: what UNICODE_LIKE is, why it exists, which wildcard characters it supports, and how the query compiler interacts with it. This is a small addition with a high return for future contributors working on this area.
 
-## Community Support - (Evaluate)
+## Community Support - B
+
+Actual has a welcoming and generally responsive community, largely centered around an active Discord server. This provides a valuable real-time channel where contributors can ask questions, discuss implementations, and receive guidance from both maintainers and other community members. 
+
+However, we did observe some friction in the pull request lifecycle. While the community is helpful and the feedback provided is constructive, the turnaround time for *re-reviews*—getting a maintainer to look at a PR again after the initial requested changes have been made—can be slow. Once maintainers do return to the PR, their assistance remains solid, but this asynchronous delay in the review loop can stall contributor momentum and increase the time-to-merge.
+
+**Suggested improvement:** Implement a clearer GitHub workflow for PRs awaiting re-review (such as an automated Discord ping) to help maintainers identify and prioritize pull requests that are simply waiting for a final pass.
 
 ## Test Coverage - (Evaluate)
 
