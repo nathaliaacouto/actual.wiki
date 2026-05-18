@@ -1,4 +1,5 @@
 [Project Description](https://github.com/nathaliaacouto/actual/wiki/project-description)
+[Project Maintainability Status](https://github.com/nathaliaacouto/actual/wiki/project-maintainability-status)
 
 | Issue Evolved Description | Issue Link | Pull Request Link |
 | ------------- | ------------- | - |
