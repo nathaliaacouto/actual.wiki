@@ -56,4 +56,27 @@ However, we did observe some friction in the pull request lifecycle. While the c
 
 ## Test Coverage - (Evaluate)
 
+To obtain coverage data for this project, there is no single command or unified report that spans the entire monorepo. Coverage must be collected workspace by workspace by running yarn workspace <name> test --coverage, making it laborious to get a holistic picture. There is no aggregation script, no CI artifact that merges the results, and no badge or dashboard reflecting overall project health. For a project of this scale, that is a meaningful gap.
+
+The table below consolidates the All Files row from each workspace's coverage output:
+
+| Workspace | Statements | Branches | Functions | Lines |
+| --- | --- | ---: | ---: | ---: | ---: |
+| `@actual-app/api` | 60.31% | 34.48% | 62.50% | 60.31% |
+| `@actual-app/cli` | 82.02% | 79.67% | 86.53% | 82.82% |
+| `@actual-app/components` (component-library) | 94.73% | 73.68% | 100% | 94.73% |
+| `@actual-app/core` (`node`) | N/A (tests failed before summary) | N/A | N/A | N/A |
+| `@actual-app/core` (`web`) | 42.81% | 35.19% | 32.02% | 43.63% |
+| `@actual-app/crdt` | 76.31% | 72.94% | 71.79% | 76.87% |
+| `@actual-app/ci-actions` | 96.00% | 93.33% | 80.00% | 96.00% |
+| `@actual-app/sync-server` | 66.11% | 54.48% | 68.27% | 66.25% |
+| `@actual-app/web` | 55.39% | 46.18% | 48.73% | 55.81% |
+| `eslint-plugin-actual` | 62.77% | 54.75% | 73.17% | 63.57% |
+
+Notes on recent runs and failures:
+
+- `@actual-app/core` (`node`) failed in `src/server/main.test.ts` with `EBUSY` and `EEXIST` errors while creating and cleaning `test-budget` (Windows file-lock/cleanup flakiness).
+- `@actual-app/sync-server` run completed, but the test teardown reported `EBUSY` while unlinking `test-server-files/account.sqlite`.
+- `@actual-app/web` completed successfully but emitted environment and React warnings during tests (backend spawn `ENOENT`, `act(...)` warnings).
+
 ## Overall Assessment - (Evaluate)
