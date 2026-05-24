@@ -61,7 +61,7 @@ To obtain coverage data for this project, there is no single command or unified 
 The table below consolidates the All Files row from each workspace's coverage output:
 
 | Workspace | Statements | Branches | Functions | Lines |
-| --- | --- | ---: | ---: | ---: | ---: |
+| --- | ---: | ---: | ---: | ---: |
 | `@actual-app/api` | 60.31% | 34.48% | 62.50% | 60.31% |
 | `@actual-app/cli` | 82.02% | 79.67% | 86.53% | 82.82% |
 | `@actual-app/components` (component-library) | 94.73% | 73.68% | 100% | 94.73% |
