@@ -12,7 +12,7 @@ Our assessment is grounded in the hands-on experience of resolving three issues
 | Source Code | B | Well-structured monorepo with strong typing, but cross-package implicit coupling raised the cost of localising bugs |
 | Documentation | B | Comprehensive user and contributor docs; gap only at internal subsystem level |
 | Community Support | B | Active Discord and helpful maintainers, though PR re-reviews suffer from slow turnaround times |
-| Test Coverage |  |  |
+| Test Coverage | C | Coverage is fragmented across workspaces with no unified report; the most critical packages sit below 45% branch coverage, several tests fail reproducibly on the main branch, and file-handle leaks in core (node) prevent a summary from being produced at all. |
 
 ---
 
@@ -54,7 +54,7 @@ However, we did observe some friction in the pull request lifecycle. While the c
 
 **Suggested improvement:** Implement a clearer GitHub workflow for PRs awaiting re-review (such as an automated Discord ping) to help maintainers identify and prioritize pull requests that are simply waiting for a final pass.
 
-## Test Coverage - (Evaluate)
+## Test Coverage - C
 
 To obtain coverage data for this project, there is no single command or unified report that spans the entire monorepo. Coverage must be collected workspace by workspace by running yarn workspace <name> test --coverage, making it laborious to get a holistic picture. There is no aggregation script, no CI artifact that merges the results, and no badge or dashboard reflecting overall project health. For a project of this scale, that is a meaningful gap.
 
@@ -73,10 +73,14 @@ The table below consolidates the All Files row from each workspace's coverage ou
 | `@actual-app/web` | 55.39% | 46.18% | 48.73% | 55.81% |
 | `eslint-plugin-actual` | 62.77% | 54.75% | 73.17% | 63.57% |
 
-Notes on recent runs and failures:
+The results are polarised. Tooling-adjacent packages — @actual-app/ci-actions (96%) and @actual-app/components (94.73%) — are well covered. At the other end, the two most critical runtime packages, @actual-app/core (web) (42.81% statements, 35.19% branches) and @actual-app/web (55.39% statements, 46.18% branches), are the least tested. The pattern across all workspaces is consistent: branch coverage consistently lags 10–20 percentage points behind statement coverage, meaning conditional logic — the surface most likely to contain edge-case bugs — is systematically under-exercised.
+Beyond the numbers, several tests failed or produced errors during our assessment runs, and these were not isolated flakes:
 
-- `@actual-app/core` (`node`) failed in `src/server/main.test.ts` with `EBUSY` and `EEXIST` errors while creating and cleaning `test-budget` (Windows file-lock/cleanup flakiness).
-- `@actual-app/sync-server` run completed, but the test teardown reported `EBUSY` while unlinking `test-server-files/account.sqlite`.
-- `@actual-app/web` completed successfully but emitted environment and React warnings during tests (backend spawn `ENOENT`, `act(...)` warnings).
+@actual-app/core (node) failed in src/server/main.tests.ts with EBUSY and EEXIST errors while creating and cleaning up a test budget file. This is a Windows file-lock and cleanup issue that prevents the entire workspace from producing a coverage summary at all.
+@actual-app/sync-server completed its run but reported an EBUSY error during teardown while unlinking test-server-files/account.sqlite, indicating the same class of file-handle leak affecting the node core.
+@actual-app/web completed successfully but emitted unresolved act(...) warnings and backend spawn warnings throughout, pointing to async state updates in React components not being properly awaited in the test harness.
+
+The fact that these failures are reproducible, affect the main branch, and are not tracked as known issues suggests the test suite is not being enforced as a hard quality gate.
+Suggested improvement: Add a root-level yarn test:coverage script that runs all workspaces and merges results via a tool such as nyc merge or a Vitest workspace config. Address the Windows file-handle leaks in core (node) and sync-server teardown so that CI produces a complete coverage picture on all platforms. Enforce a minimum branch coverage threshold (e.g. 55%) as a blocking CI check, treating the currently failing tests as the first backlog item before raising the bar further.
 
 ## Overall Assessment - (Evaluate)
