@@ -81,7 +81,8 @@ Beyond the numbers, several tests failed or produced errors during our assessmen
 @actual-app/web completed successfully but emitted unresolved act(...) warnings and backend spawn warnings throughout, pointing to async state updates in React components not being properly awaited in the test harness.
 
 The fact that these failures are reproducible, affect the main branch, and are not tracked as known issues suggests the test suite is not being enforced as a hard quality gate.
-Suggested improvement: Add a root-level yarn test:coverage script that runs all workspaces and merges results via a tool such as nyc merge or a Vitest workspace config. Address the Windows file-handle leaks in core (node) and sync-server teardown so that CI produces a complete coverage picture on all platforms. Enforce a minimum branch coverage threshold (e.g. 55%) as a blocking CI check, treating the currently failing tests as the first backlog item before raising the bar further.
+
+**Suggested improvement**: Add a root-level yarn test:coverage script that runs all workspaces and merges results via a tool such as nyc merge or a Vitest workspace config. Address the Windows file-handle leaks in core (node) and sync-server teardown so that CI produces a complete coverage picture on all platforms. Enforce a minimum branch coverage threshold (e.g. 55%) as a blocking CI check, treating the currently failing tests as the first backlog item before raising the bar further.
 
 ## Overall Assessment - B
 
